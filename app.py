@@ -32,6 +32,7 @@ def list_links():
         return jsonify(cur.fetchall())
 
 @app.post("/links")
+@app.post("/links")
 def add_link():
     data = request.get_json(silent=True) or {}
     raw_url = (data.get("url") or "").strip()
@@ -54,12 +55,11 @@ def add_link():
             """INSERT INTO links (url, normalized_url, title, summary,
                                   status_code, is_dead, last_checked)
                VALUES (%s, %s, %s, %s, %s, %s, NOW()) RETURNING id""",
-            (raw_url, norm, title, page["summary"], page["status_code"], page["is_dead"]),
+            (norm, norm, title, page["summary"], page["status_code"], page["is_dead"]),
         )
         new_id = cur.fetchone()["id"]
 
     return jsonify(id=new_id, title=title, summary=page["summary"], is_dead=page["is_dead"]), 201
-
 @app.post("/links/<int:link_id>/read")
 def mark_read(link_id):
     with db_cursor() as cur:
