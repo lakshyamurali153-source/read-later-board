@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Read Later Board</title>
+<style>
+:root{
+  --bg:#0b1020; --panel:rgba(255,255,255,.04); --border:rgba(255,255,255,.09);
+  --text:#e6e9f5; --muted:#8b93b0; --accent:#7c5cff; --accent2:#ff5c8a;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; color:var(--text);
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 10% -10%,rgba(124,92,255,.25),transparent 60%),
+    radial-gradient(900px 500px at 110% 10%,rgba(255,92,138,.18),transparent 60%),
+    var(--bg);
+}
+.container{max-width:1200px;margin:0 auto;padding:32px 20px 80px}
+header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;margin-bottom:28px}
+.brand h1{
+  margin:0;font-size:28px;
+  background:linear-gradient(90deg,#fff,#c4b5fd);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.stats{display:flex;gap:10px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:10px 16px;min-width:88px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;backdrop-filter:blur(12px);margin-bottom:24px}
+form.add{display:grid;grid-template-columns:2fr 1fr auto;gap:12px}
+input{
+  background:rgba(0,0,0,.25);border:1px solid var(--border);color:var(--text);
+  border-radius:12px;padding:12px 14px;font-size:15px;outline:none;width:100%;
+}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+.btn{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;
+  border-radius:12px;padding:12px 18px;font-weight:600;cursor:pointer;font-size:14px;
+  transition:transform .15s,opacity .15s;white-space:nowrap;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.6;cursor:wait;transform:none}
+.btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn.danger{background:transparent;border:1px solid rgba(239,68,68,.4);color:#fca5a5}
+.btn.small{padding:7px 11px;font-size:12px;border-radius:9px}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:20px}
+.toolbar-right{display:flex;gap:10px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  background:var(--panel);border:1px solid var(--border);color:var(--muted);
+  border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;
+}
+.chip.active{color:#fff;border-color:var(--accent);background:rgba(124,92,255,.18)}
+.search{max-width:300px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.card{
+  background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px;
+  display:flex;flex-direction:column;gap:10px;
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+  animation:fade .35s ease backwards;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(124,92,255,.5);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.card.read{opacity:.55}
+.card.flash{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.35)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.domain{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+.b-ok{background:rgba(34,197,94,.15);color:#86efac}
+.b-warn{background:rgba(245,158,11,.15);color:#fcd34d}
+.b-bad{background:rgba(239,68,68,.15);color:#fca5a5}
+.b-none{background:rgba(148,163,184,.15);color:var(--muted)}
+.card h3{margin:0;font-size:17px;line-height:1.35;word-break:break-word}
+.card h3 a{color:var(--text);text-decoration:none}
+.card h3 a:hover{color:#c4b5fd}
+.summary{margin:0;color:var(--muted);font-size:14px;line-height:1.5;flex:1}
+.card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.date{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:6px}
+.empty{text-align:center;color:var(--muted);padding:60px 20px;border:1px dashed var(--border);border-radius:18px}
+.msg{font-size:13px;margin-top:10px;min-height:18px;color:var(--muted)}
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);
+  background:#1e2540;border:1px solid var(--border);padding:12px 18px;border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .3s;font-size:14px;max-width:90vw;
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:640px){
+  form.add{grid-template-columns:1fr}
+  .search{max-width:none}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <h1>📚 Read Later Board</h1>
+      <p>Save links, get summaries, catch dead pages and duplicates.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="s-total">0</b><span>Saved</span></div>
+      <div class="stat"><b id="s-unread">0</b><span>Unread</span></div>
+      <div class="stat"><b id="s-dead">0</b><span>Dead</span></div>
+    </div>
+  </header>
+
+  <section class="panel">
+    <form class="add" id="add-form">
+      <input id="url" type="text" placeholder="Paste a link, e.g. https://example.com/article" required>
+      <input id="title" type="text" placeholder="Title (optional)">
+      <button class="btn" id="add-btn" type="submit">Save link</button>
+    </form>
+    <div class="msg" id="add-msg"></div>
+  </section>
+
+  <div class="toolbar">
+    <div class="chips">
+      <button class="chip active" data-filter="all">All</button>
+      <button class="chip" data-filter="unread">Unread</button>
+      <button class="chip" data-filter="dead">Dead</button>
+    </div>
+    <div class="toolbar-right">
+      <input class="search" id="search" type="search" placeholder="Search…">
+      <button class="btn ghost" id="check-all">Check all links</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>Nothing here yet. Save your first link above.</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let links = [];
+let filter = 'all';
+let search = '';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(text) {
+  const t = $('#toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+async function api(path, method = 'GET', body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  let data = {};
+  try { data = await r.json(); } catch (_) {}
+  return { ok: r.ok, status: r.status, data };
+}
+
+function domainOf(u) {
+  try {
+    return new URL(u.includes('://') ? u : 'https://' + u).hostname.replace(/^www\./, '');
+  } catch { return u; }
+}
+
+function statusBadge(l) {
+  if (l.is_dead) return '<span class="badge b-bad">Dead</span>';
+  if ([401, 403, 429].includes(l.status_code)) return '<span class="badge b-warn">Blocked</span>';
+  if (l.status_code) return '<span class="badge b-ok">Live</span>';
+  return '<span class="badge b-none">Unchecked</span>';
+}
+
+function render() {
+  const q = search.toLowerCase();
+  const visible = links.filter(l => {
+    if (filter === 'unread' && l.is_read) return false;
+    if (filter === 'dead' && !l.is_dead) return false;
+    if (q && !`${l.title ?? ''} ${l.url} ${l.summary ?? ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  $('#grid').innerHTML = visible.map(l => `
+    <article class="card ${l.is_read ? 'read' : ''}" id="link-${l.id}" data-id="${l.id}">
+      <div class="card-top">
+        <span class="domain">${esc(domainOf(l.url))}</span>
+        ${statusBadge(l)}
+      </div>
+      <h3><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title || l.url)}</a></h3>
+      <p class="summary">${esc(l.summary || 'No summary available.')}</p>
+      <div class="card-foot">
+        <span class="date">${l.is_read ? '✓ Read' : new Date(l.created_at).toLocaleDateString()}</span>
+        <div class="actions">
+          ${l.is_read ? '' : '<button class="btn small ghost" data-act="read">Mark read</button>'}
+          <button class="btn small ghost" data-act="check">Check</button>
+          <button class="btn small danger" data-act="delete">Delete</button>
+        </div>
+      </div>
+    </article>`).join('');
+
+  $('#empty').hidden = visible.length > 0;
+  $('#s-total').textContent = links.length;
+  $('#s-unread').textContent = links.filter(l => !l.is_read).length;
+  $('#s-dead').textContent = links.filter(l => l.is_dead).length;
+}
+
+async function load() {
+  const r = await api('/links');
+  if (r.ok) { links = r.data; render(); }
+}
+
+function updateChips() {
+  document.querySelectorAll('.chip').forEach(c =>
+    c.classList.toggle('active', c.dataset.filter === filter));
+}
+
+function highlight(id) {
+  if (filter !== 'all' || search) {
+    filter = 'all'; search = ''; $('#search').value = '';
+    updateChips(); render();
+  }
+  const el = document.getElementById('link-' + id);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 2000);
+  }
+}
+
+// Add a link
+$('#add-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('#add-btn'), msg = $('#add-msg');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  msg.textContent = 'Fetching page summary…';
+
+  const r = await api('/links', 'POST', { url: $('#url').value, title: $('#title').value });
+
+  btn.disabled = false; btn.textContent = 'Save link';
+  if (r.status === 201) {
+    msg.textContent = r.data.is_dead ? 'Saved, but this link looks dead.' : 'Saved!';
+    $('#url').value = ''; $('#title').value = '';
+    toast('Link saved');
+    await load();
+  } else if (r.status === 409) {
+    msg.textContent = 'Already in your board.';
+    toast('Duplicate: this link is already saved');
+    highlight(r.data.existing.id);
+  } else {
+    msg.textContent = r.data.error || 'Something went wrong.';
+  }
+});
+
+// Card actions (event delegation)
+$('#grid').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const id = btn.closest('.card').dataset.id;
+  const act = btn.dataset.act;
+
+  if (act === 'read') {
+    await api(`/links/${id}/read`, 'POST');
+    toast('Marked as read');
+  } else if (act === 'check') {
+    btn.disabled = true; btn.textContent = '…';
+    const r = await api(`/links/${id}/check`, 'POST');
+    toast(r.data.is_dead ? 'This link is dead' : 'Link is reachable');
+  } else if (act === 'delete') {
+    if (!confirm('Delete this link?')) return;
+    await api(`/links/${id}`, 'DELETE');
+    toast('Deleted');
+  }
+  await load();
+});
+
+// Check all
+$('#check-all').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true; btn.textContent = 'Checking…';
+  const r = await api('/check-all', 'POST');
+  btn.disabled = false; btn.textContent = 'Check all links';
+  toast(r.ok ? `Checked ${r.data.checked} links, ${r.data.dead_ids.length} dead` : 'Check failed');
+  await load();
+});
+
+// Filters and search
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  filter = c.dataset.filter; updateChips(); render();
+}));
+$('#search').addEventListener('input', (e) => { search = e.target.value; render(); });
+
+load();
+</script>
+</body>
+</html>
